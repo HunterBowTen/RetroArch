@@ -23,6 +23,12 @@
 #ifndef _PS3_DEFINES_H
 #define _PS3_DEFINES_H
 
+#if defined(__PSL1GHT__) && defined(__has_include)
+#if __has_include(<cell/pad.h>)
+#define RARCH_PS3DK 1
+#endif
+#endif
+
 /*============================================================
 	AUDIO PROTOTYPES
 ============================================================ */
@@ -146,7 +152,9 @@ extern int audioAddData(uint32_t portNum, float *data,
 #define CELL_SYSUTIL_SYSTEMPARAM_ID_ENTER_BUTTON_ASSIGN SYSUTIL_SYSTEMPARAM_ID_ENTER_BUTTON_ASSIGN
 #define CELL_SYSUTIL_ENTER_BUTTON_ASSIGN_CROSS  (1)
 #define CELL_SYSUTIL_ENTER_BUTTON_ASSIGN_CIRCLE (0)
+#ifndef RARCH_PS3DK
 #define now_connect connected
+#endif
 #define CellPadActParam padActParam
 #define cellPadSetPortSetting ioPadSetPortSetting
 #define cellSysutilGetSystemParamInt sysUtilGetSystemParamInt
@@ -705,6 +713,7 @@ typedef struct KbData
 #define memoryFrequency memoryFreq
 #define coreFrequency coreFreq
 
+#ifndef RARCH_PS3DK
 #define cellGcmFinish rsxFinish
 
 #define cellGcmGetFlipStatus gcmGetFlipStatus
@@ -725,6 +734,7 @@ typedef struct KbData
 #define cellGcmBindTile gcmBindTile
 #define cellGcmSetTileInfo gcmSetTileInfo
 #define cellGcmAddressToOffset gcmAddressToOffset
+#endif
 
 #define cellRescCreateInterlaceTable rescCreateInterlaceTable
 #define cellRescSetDisplayMode rescSetDisplayMode

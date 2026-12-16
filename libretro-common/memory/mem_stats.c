@@ -106,7 +106,7 @@ typedef struct
 {
    uint32_t total;
    uint32_t avail;
-} sys_memory_info_t;
+} mem_stats_ps3_info_t;
 #ifdef __PSL1GHT__
 #define sys_memory_get_user_memory_size(x) lv2syscall1(352, x)
 #else
@@ -348,7 +348,7 @@ uint64_t mem_stats_total(void)
    }
 #elif defined(MEM_STATS_PS3)
    {
-      sys_memory_info_t mem_info;
+      mem_stats_ps3_info_t mem_info;
       sys_memory_get_user_memory_size((uint64_t)(uintptr_t)&mem_info);
       return (uint64_t)mem_info.total;
    }
@@ -487,7 +487,7 @@ uint64_t mem_stats_free(void)
 #elif defined(MEM_STATS_PS3)
    /* named get_mem_used in the frontend, but what it read was avail */
    {
-      sys_memory_info_t mem_info;
+      mem_stats_ps3_info_t mem_info;
       sys_memory_get_user_memory_size((uint64_t)(uintptr_t)&mem_info);
       return (uint64_t)mem_info.avail;
    }

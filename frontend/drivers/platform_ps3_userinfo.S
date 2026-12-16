@@ -43,8 +43,16 @@ __ps3_user_info_get_stat:
    mtlr 0
    blr
 
+#ifdef __ILP32__
+   .section ".opd","aw"
+   .align 2
+   .globl ps3_user_info_get_stat
+ps3_user_info_get_stat:
+   .long __ps3_user_info_get_stat,.TOC.
+#else
    .section ".opd","aw"
    .align 3
    .globl ps3_user_info_get_stat
 ps3_user_info_get_stat:
    .quad __ps3_user_info_get_stat,.TOC.@tocbase,0
+#endif

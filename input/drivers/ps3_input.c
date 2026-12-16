@@ -33,6 +33,14 @@
 #endif
 
 #include <defines/ps3_defines.h>
+
+#ifdef RARCH_PS3DK
+#define PS3_KB_MKEY_U(kb) ((kb).mkey)
+#define PS3_KB_MKEY(kb) ((kb).mkey)
+#else
+#define PS3_KB_MKEY_U(kb) ((kb).mkey._KbMkeyU)
+#define PS3_KB_MKEY(kb) ((kb).mkey._KbMkeyU._KbMkeyS)
+#endif
 #include <retro_inline.h>
 
 #include "../input_driver.h"
@@ -509,14 +517,14 @@ static void ps3_input_poll(void *data)
       /* Set keyboard modifier based on shift,ctrl and alt state */
       uint16_t mod          = 0;
 
-      if (     ps3->kbdata[i].mkey._KbMkeyU._KbMkeyS.l_alt 
-            || ps3->kbdata[i].mkey._KbMkeyU._KbMkeyS.r_alt)
+      if (     PS3_KB_MKEY(ps3->kbdata[i]).l_alt 
+            || PS3_KB_MKEY(ps3->kbdata[i]).r_alt)
          mod |= RETROKMOD_ALT;
-      if (     ps3->kbdata[i].mkey._KbMkeyU._KbMkeyS.l_ctrl 
-            || ps3->kbdata[i].mkey._KbMkeyU._KbMkeyS.r_ctrl)
+      if (     PS3_KB_MKEY(ps3->kbdata[i]).l_ctrl 
+            || PS3_KB_MKEY(ps3->kbdata[i]).r_ctrl)
          mod |= RETROKMOD_CTRL;
-      if (     ps3->kbdata[i].mkey._KbMkeyU._KbMkeyS.l_shift
-            || ps3->kbdata[i].mkey._KbMkeyU._KbMkeyS.r_shift)
+      if (     PS3_KB_MKEY(ps3->kbdata[i]).l_shift
+            || PS3_KB_MKEY(ps3->kbdata[i]).r_shift)
          mod |= RETROKMOD_SHIFT;
 
       /* TODO/FIXME: Windows keys.  */
@@ -596,7 +604,7 @@ static bool ps3_keyboard_port_input_pressed(
          for (j = 0; j < PS3_MAX_KB_PORT_NUM; j++)
          {
             if (ps3->kbinfo.status[j] 
-                  && (ps3->kbdata[j].mkey._KbMkeyU.mkeys & (1 << i)))
+                  && (PS3_KB_MKEY_U(ps3->kbdata[j]).mkeys & (1 << i)))
                return true;
          }
          return false;
