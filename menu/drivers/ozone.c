@@ -39,6 +39,9 @@
 #include "../../gfx/gfx_surface.h"
 #include "../../gfx/video_thread_wrapper.h"
 #include "../menu_cbs.h"
+#ifdef __PSL1GHT__
+#include "../../retrorsx/system_order.h"
+#endif
 #ifdef HAVE_PS3_NET_SHARE
 #include "../../retrorsx/net_share.h"
 #endif
@@ -598,6 +601,8 @@ struct ozone_handle
       ozone_footer_label_t combo_right;  /* ... Right sets its buttons */
       ozone_footer_label_t pad_find;     /* two controllers of one name: a press finds one */
       ozone_footer_label_t manage;
+      ozone_footer_label_t move_up;      /* a system in the sidebar: L2 moves it up */
+      ozone_footer_label_t move_down;    /* ... and R2 down */
       ozone_footer_label_t metadata_override;
       ozone_footer_label_t help;
       ozone_footer_label_t resume;
@@ -5563,6 +5568,83 @@ static void ozone_sidebar_entries_build_scroll_indices(ozone_handle_t *ozone)
       ozone->sidebar_index_size++;
 }
 
+#ifdef __PSL1GHT__
+/* Moves the system at sidebar tab `tab` one place up (dir -1) or down
+ * (dir 1) among the lists, with the cursor, and saves the order
+ * (retrorsx/system_order.c). False at the end of the lists, or when the
+ * sidebar is sorted by name */
+static bool ozone_sidebar_move_system(ozone_handle_t *ozone,
+      settings_t *settings, size_t tab, int dir)
+{
+   size_t i, from, to;
+   struct item_file item;
+   struct gfx_animation_ctx_entry entry;
+   uintptr_t tag       = (uintptr_t)ozone;
+   const char **shown  = NULL;
+   file_list_t *list   = &ozone->horizontal_list;
+   size_t first        = ozone->system_tab_end + 1;
+   size_t count        = ozone->show_playlist_tabs ? list->size : 0;
+   bool saved          = false;
+
+   if (     tab < first
+         || tab >= first + count
+         || (dir < 0 && tab == first)
+         || (dir > 0 && tab + 1 == first + count)
+         || (     settings->bools.ozone_truncate_playlist_name
+               && settings->bools.ozone_sort_after_truncate_playlist_name))
+      return false;
+
+   from = tab - first;
+   to   = (dir < 0) ? from - 1 : from + 1;
+
+   if (!(shown = (const char**)malloc(count * sizeof(*shown))))
+      return false;
+   for (i = 0; i < count; i++)
+      shown[i] = list->list[i].path;
+   saved = retrorsx_system_order_move(settings->paths.directory_playlist,
+         shown, count, from, to);
+   free(shown);
+   if (!saved)
+      return false;
+
+   /* The two rows change places as they are: icons and names go along */
+   item             = list->list[from];
+   list->list[from] = list->list[to];
+   list->list[to]   = item;
+   /* > but not the row numbers given when the list was made */
+   i                          = list->list[from].entry_idx;
+   list->list[from].entry_idx = list->list[to].entry_idx;
+   list->list[to].entry_idx   = i;
+   if (     first + from < ARRAY_SIZE(ozone->tab_selection)
+         && first + to   < ARRAY_SIZE(ozone->tab_selection))
+   {
+      size_t selection                   = ozone->tab_selection[first + from];
+      ozone->tab_selection[first + from] = ozone->tab_selection[first + to];
+      ozone->tab_selection[first + to]   = selection;
+   }
+   ozone_sidebar_entries_build_scroll_indices(ozone);
+
+   /* The cursor follows its system; the list beside it stays */
+   ozone->categories_selection_ptr  = first + to;
+   ozone->categories_active_idx_old = first + to;
+
+   gfx_animation_kill_by_tag(&tag);
+   ozone->animations.cursor_alpha   = 1.0f;
+   ozone->cursor_fade_started       = false;
+   entry.cb           = NULL;
+   entry.duration     = ANIMATION_CURSOR_DURATION;
+   entry.easing_enum  = OZONE_EASING_XY;
+   entry.subject      = &ozone->animations.scroll_y_sidebar;
+   entry.tag          = tag;
+   entry.target_value = ozone_sidebar_get_scroll_y(ozone,
+         VIDEO_SCALE_H(ozone->last_dims));
+   entry.userdata     = NULL;
+   gfx_animation_push(&entry);
+
+   return true;
+}
+#endif
+
 static void ozone_refresh_sidebars(ozone_handle_t *ozone,
       bool ozone_collapse_sidebar, unsigned video_height)
 {
@@ -5745,6 +5827,12 @@ static void ozone_init_horizontal_list(ozone_handle_t *ozone, settings_t *settin
          else
             console_name = playlist_file_noext;
       }
+
+#ifdef __PSL1GHT__
+      /* "PlayStation" is shown as "PlayStation 1" */
+      retrorsx_system_label(console_name, sizeof(playlist_file_noext)
+            - (size_t)(console_name - playlist_file_noext));
+#endif
 
       /* Assign console name to list */
       file_list_set_alt_at_offset(&ozone->horizontal_list, i, console_name);
@@ -10444,6 +10532,28 @@ static enum menu_action ozone_parse_menu_entry_action(
                   ? ozone_get_onscreen_category_selection(ozone)
                   : ozone->categories_selection_ptr;
 
+#ifdef __PSL1GHT__
+            /* L2 and R2, which jump by first letter in a list, move a
+             * system here: its lists are not in alphabetical order */
+            if (     menu_st->scroll.mode == MENU_SCROLL_START_LETTER
+                  && tab_selection > ozone->system_tab_end
+                  && !(     settings->bools.ozone_truncate_playlist_name
+                        && settings->bools.ozone_sort_after_truncate_playlist_name))
+            {
+               if (ozone_sidebar_move_system(ozone, settings, tab_selection, -1))
+               {
+#ifdef HAVE_AUDIOMIXER
+                  audio_driver_mixer_play_scroll_sound(true);
+#endif
+               }
+               else
+                  ozone_start_cursor_wiggle(ozone, MENU_ACTION_UP);
+               new_action    = MENU_ACTION_NOOP;
+               ozone->flags &= ~OZONE_FLAG_CURSOR_MODE;
+               break;
+            }
+#endif
+
             new_selection              = tab_selection;
 
             if (menu_st->scroll.mode == MENU_SCROLL_PAGE)
@@ -10507,6 +10617,28 @@ static enum menu_action ozone_parse_menu_entry_action(
             size_t tab_selection       = (ozone->flags & OZONE_FLAG_CURSOR_MODE)
                   ? ozone_get_onscreen_category_selection(ozone)
                   : ozone->categories_selection_ptr;
+
+#ifdef __PSL1GHT__
+            /* L2 and R2, which jump by first letter in a list, move a
+             * system here: its lists are not in alphabetical order */
+            if (     menu_st->scroll.mode == MENU_SCROLL_START_LETTER
+                  && tab_selection > ozone->system_tab_end
+                  && !(     settings->bools.ozone_truncate_playlist_name
+                        && settings->bools.ozone_sort_after_truncate_playlist_name))
+            {
+               if (ozone_sidebar_move_system(ozone, settings, tab_selection, 1))
+               {
+#ifdef HAVE_AUDIOMIXER
+                  audio_driver_mixer_play_scroll_sound(false);
+#endif
+               }
+               else
+                  ozone_start_cursor_wiggle(ozone, MENU_ACTION_DOWN);
+               new_action    = MENU_ACTION_NOOP;
+               ozone->flags &= ~OZONE_FLAG_CURSOR_MODE;
+               break;
+            }
+#endif
 
             new_selection              = (int)tab_selection;
 
@@ -11222,6 +11354,14 @@ static void ozone_cache_footer_labels(ozone_handle_t *ozone)
    ozone_cache_footer_label(ozone,
          &ozone->footer_labels.pad_find,
          MSG_INPUT_PAD_PRESS_TO_FIND);
+
+   ozone_cache_footer_label(ozone,
+         &ozone->footer_labels.move_up,
+         MENU_ENUM_LABEL_VALUE_QT_MOVE_UP);
+
+   ozone_cache_footer_label(ozone,
+         &ozone->footer_labels.move_down,
+         MENU_ENUM_LABEL_VALUE_QT_MOVE_DOWN);
 
    /* Record current language setting */
    ozone->footer_labels_language = *msg_hash_get_uint(MSG_HASH_USER_LANGUAGE);
@@ -12809,6 +12949,67 @@ static OZONE_NOINLINE void ozone_draw_footer_pad_find(
          1.0f, false, 1.0f, false);
 }
 
+#ifdef __PSL1GHT__
+/* The cursor is on a system in the sidebar: "(L2) Move Up (R2) Move Down",
+ * left of Manage (ozone_sidebar_move_system). Left out where the two
+ * would run off the left edge, and while "Press to find" has the place */
+static OZONE_NOINLINE void ozone_draw_footer_move_system(
+      ozone_handle_t *ozone, const uintptr_t *icons_tex,
+      gfx_display_t *p_disp, void *userdata, unsigned video_dims,
+      math_matrix_4x4 *mymat, float *col, float icon_size, float icon_y,
+      float icon_spacer, float icon_padding_small, float footer_text_y,
+      float footer_margin)
+{
+   gfx_display_ctx_driver_t *dispctx = p_disp->dispctx;
+   settings_t *settings              = config_get_ptr();
+   ozone_footer_label_t *up          = &ozone->footer_labels.move_up;
+   ozone_footer_label_t *down        = &ozone->footer_labels.move_down;
+   /* Swap Scroll Buttons puts the jump by letter, and so this, on L1 and R1 */
+   bool swapped                      = settings->bools.input_menu_swap_scroll_buttons;
+
+   up->show = down->show = false;
+   if (     !(ozone->flags & OZONE_FLAG_CURSOR_IN_SIDEBAR)
+         || !ozone->show_playlist_tabs
+         || ozone->categories_selection_ptr <= ozone->system_tab_end
+         || (     settings->bools.ozone_truncate_playlist_name
+               && settings->bools.ozone_sort_after_truncate_playlist_name))
+      return;
+
+   down->x  = ozone->footer_labels.manage.x - down->width - icon_spacer;
+   up->x    = down->x - up->width - icon_spacer;
+   if (up->x < footer_margin)
+      return;
+   up->show = down->show = true;
+
+   ozone->footer_labels.metadata_override.x = up->x
+         - ozone->footer_labels.metadata_override.width - icon_spacer;
+
+   if (dispctx && dispctx->draw)
+   {
+      gfx_display_blend_begin(dispctx, userdata);
+      gfx_display_set_alpha(col, 1.0f);
+      ozone_draw_icon(p_disp, userdata, video_dims, icon_size, icon_size,
+            icons_tex[swapped ? OZONE_ENTRIES_ICONS_TEXTURE_INPUT_LB
+                  : OZONE_ENTRIES_ICONS_TEXTURE_INPUT_LT],
+            up->x, icon_y, 0.0f, 1.0f, col, mymat);
+      ozone_draw_icon(p_disp, userdata, video_dims, icon_size, icon_size,
+            icons_tex[swapped ? OZONE_ENTRIES_ICONS_TEXTURE_INPUT_RB
+                  : OZONE_ENTRIES_ICONS_TEXTURE_INPUT_RT],
+            down->x, icon_y, 0.0f, 1.0f, col, mymat);
+      gfx_display_blend_end(dispctx, userdata);
+   }
+
+   gfx_display_draw_text(ozone->fonts.footer.font, up->str,
+         up->x + icon_size + icon_padding_small, footer_text_y,
+         video_dims, ozone->theme->text_rgba, TEXT_ALIGN_LEFT,
+         1.0f, false, 1.0f, false);
+   gfx_display_draw_text(ozone->fonts.footer.font, down->str,
+         down->x + icon_size + icon_padding_small, footer_text_y,
+         video_dims, ozone->theme->text_rgba, TEXT_ALIGN_LEFT,
+         1.0f, false, 1.0f, false);
+}
+#endif
+
 static void ozone_draw_footer(
       ozone_handle_t *ozone,
       const uintptr_t *icons_tex,
@@ -13016,6 +13217,13 @@ static void ozone_draw_footer(
       ozone_draw_footer_pad_find(ozone, icons_tex, p_disp, userdata,
             video_dims, mymat, col, icon_size, icon_y, icon_spacer,
             icon_padding_small, footer_text_y, footer_margin);
+#ifdef __PSL1GHT__
+   /* > Move Up, Move Down: a system in the sidebar */
+   else
+      ozone_draw_footer_move_system(ozone, icons_tex, p_disp, userdata,
+            video_dims, mymat, col, icon_size, icon_y, icon_spacer,
+            icon_padding_small, footer_text_y, footer_margin);
+#endif
 
    /* Separator */
    if (separator)
@@ -13571,6 +13779,8 @@ static void ozone_draw_footer(
             ? ozone->footer_labels.fullscreen_thumbnails.x
             : menu_st->pad_find_hint
             ? ozone->footer_labels.pad_find.x
+            : ozone->footer_labels.move_up.show
+            ? ozone->footer_labels.move_up.x
             : ozone->footer_labels.search.x;
       usable_width -= footer_margin + (icon_padding * 2);
 

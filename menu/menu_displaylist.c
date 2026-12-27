@@ -157,6 +157,9 @@
 #include "../network/wifi_driver.h"
 #endif
 #include "../tasks/task_content.h"
+#ifdef __PSL1GHT__
+#include "../retrorsx/system_order.h"
+#endif
 #ifdef HAVE_PS3_NET_SHARE
 #include "../retrorsx/net_share.h"
 #endif
@@ -7160,87 +7163,6 @@ static bool menu_history_in_main_menu(const char *menu_ident,
          || (!strcmp(menu_ident, "xmb") && !settings->bools.menu_xmb_show_horizontal_list);
 }
 
-#ifdef __PSL1GHT__
-/* The systems of the menu's lists, the most popular first. Others follow
- * in alphabetical order. */
-static const char *const ps3_playlists_by_popularity[] = {
-   "Nintendo - Nintendo 64",
-   "Sony - PlayStation",
-   "DOS",
-   "Nintendo - Super Nintendo Entertainment System",
-   "Sega - Mega Drive - Genesis",
-   "Nintendo - Nintendo Entertainment System",
-   "Nintendo - Game Boy Advance",
-   "Nintendo - Game Boy Color",
-   "Nintendo - Game Boy",
-   "MAME 2003-Plus",
-   "SNK - Neo Geo",
-   "Capcom - CPS-1 and CPS-2",
-   "Nintendo - GameCube",
-   "Sega - Dreamcast",
-   "Sega - Mega-CD - Sega CD",
-   "Sega - Master System - Mark III",
-   "Sega - Game Gear",
-   "NEC - PC Engine - TurboGrafx 16",
-   "NEC - PC Engine CD - TurboGrafx-CD",
-   "DOOM",
-   "Atari - 2600",
-   "Sega - 32X",
-   "SNK - Neo Geo Pocket Color",
-   "SNK - Neo Geo Pocket",
-   "SNK - Neo Geo CD",
-   "Commodore - 64",
-   "Commodore - Amiga",
-   "Sinclair - ZX Spectrum",
-   "Microsoft - MSX",
-   "Amstrad - CPC",
-   "Nintendo - Family Computer Disk System",
-   "Bandai - WonderSwan Color",
-   "Bandai - WonderSwan",
-   "Nintendo - Virtual Boy",
-   "Atari - Lynx",
-   "Atari - 7800",
-   "Coleco - ColecoVision",
-   "Sega - SG-1000",
-   "NEC - PC Engine SuperGrafx",
-   "Atari - 8-bit Family",
-   "Mattel - Intellivision",
-   "GCE - Vectrex",
-   "Nintendo - Pokemon Mini",
-   "Handheld Electronic Game"
-};
-
-/* Moves the known systems of a sorted listing to its front, in the order
- * above; the rest keep theirs */
-static void ps3_playlists_sort_by_popularity(struct string_list *list)
-{
-   size_t i, j;
-   size_t front = 0;
-
-   for (i = 0; i < ARRAY_SIZE(ps3_playlists_by_popularity); i++)
-   {
-      const char *name = ps3_playlists_by_popularity[i];
-      size_t len       = strlen(name);
-
-      for (j = front; j < list->size; j++)
-      {
-         const char *file = list->elems[j].data
-               ? path_basename_nocompression(list->elems[j].data) : NULL;
-         if (     file
-               && !strncmp(file, name, len)
-               && string_is_equal_noncase(file + len, ".lpl"))
-         {
-            struct string_list_elem elem = list->elems[j];
-            memmove(&list->elems[front + 1], &list->elems[front],
-                  (j - front) * sizeof(elem));
-            list->elems[front++] = elem;
-            break;
-         }
-      }
-   }
-}
-#endif
-
 static unsigned menu_displaylist_parse_playlists(
       file_list_t *info_list,
       unsigned type_default,
@@ -7420,7 +7342,8 @@ static unsigned menu_displaylist_parse_playlists(
    }
 
 #ifdef __PSL1GHT__
-   ps3_playlists_sort_by_popularity(&str_list);
+   /* The user's order of the systems, else the most popular first */
+   retrorsx_system_order_sort(&str_list, path);
 #endif
 
    content_count = count;

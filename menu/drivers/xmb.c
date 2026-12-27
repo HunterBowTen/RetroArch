@@ -68,6 +68,9 @@
 #include "../../command.h"
 #include "../menu_cbs.h"
 #endif
+#ifdef __PSL1GHT__
+#include "../../retrorsx/system_order.h"
+#endif
 #ifdef HAVE_PS3_NET_SHARE
 #include "../../retrorsx/net_share.h"
 #endif
@@ -3982,6 +3985,12 @@ static void xmb_init_horizontal_list(xmb_handle_t *xmb)
             else
                console_name = playlist_file_noext;
          }
+
+#ifdef __PSL1GHT__
+         /* "PlayStation" is shown as "PlayStation 1" */
+         retrorsx_system_label(console_name, sizeof(playlist_file_noext)
+               - (size_t)(console_name - playlist_file_noext));
+#endif
 
          /* Assign console name to list */
          file_list_set_alt_at_offset(&xmb->horizontal_list, i, console_name);
