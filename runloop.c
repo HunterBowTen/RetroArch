@@ -236,6 +236,7 @@ bool android_get_vfs_authorized_locations(
 #endif
 #include "gfx/video_display_server.h"
 #ifdef __PSL1GHT__
+#include "retrorsx/dos_options.h"
 #include "retrorsx/import_saves.h"
 #endif
 #ifdef HAVE_TEMPORAL_UPSCALER
@@ -2046,6 +2047,11 @@ static void runloop_init_core_options_path(
       }
       else
          strlcpy(s, global_options_path, len);
+
+#ifdef __PSL1GHT__
+      /* Only here: a game's or a folder's own file is the user's choice */
+      retrorsx_dos_options(runloop_st->system.info.library_name, s);
+#endif
 
       /* Notify system that we *do not* have a valid core options
        * options override */
