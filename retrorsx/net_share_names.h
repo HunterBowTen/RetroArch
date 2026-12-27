@@ -520,12 +520,14 @@ RNS_FN void retrorsx_net_share_list_games(const char *text,
    for (p = at + 1; p < end - 1; p++)
    {
       size_t vn = 0;
-      const char *q;
+      const char *q, *v;
       if (*p != '{')
          continue;
       if (!(q = rns_block_end(p)))
          return;
-      if (rns_value_on_share(rns_value(p, q, "path", &vn), vn))
+      /* (not in one call: vn must be set before it is read) */
+      v = rns_value(p, q, "path", &vn);
+      if (rns_value_on_share(v, vn))
          (*on_share)++;
       else
          (*elsewhere)++;
