@@ -7155,6 +7155,7 @@ static bool menu_history_in_main_menu(const char *menu_ident,
 static const char *const ps3_playlists_by_popularity[] = {
    "Nintendo - Nintendo 64",
    "Sony - PlayStation",
+   "DOS",
    "Nintendo - Super Nintendo Entertainment System",
    "Sega - Mega Drive - Genesis",
    "Nintendo - Nintendo Entertainment System",
