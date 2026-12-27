@@ -58,6 +58,9 @@
 #include "led/led_defines.h"
 #include "msg_hash_lbl_str.h"
 #include "defaults.h"
+#ifdef __PSL1GHT__
+#include "retrorsx/default_remap.h"
+#endif
 #include "core.h"
 #include "core_session.h"
 #include "paths.h"
@@ -10219,6 +10222,11 @@ bool config_load_remap(const char *directory_input_remapping,
    if (   (!core_name || !*core_name)
        || (!directory_input_remapping || !*directory_input_remapping))
       return false;
+
+#ifdef __PSL1GHT__
+   retrorsx_default_remap(g_defaults.dirs[DEFAULT_DIR_PORT],
+         directory_input_remapping, core_name);
+#endif
 
    core_path[0]    = '\0';
    game_path[0]    = '\0';
