@@ -954,17 +954,17 @@ static int frontend_ps3_parse_drive_list(void *data, bool load_content)
    }
 #endif
 #ifdef HAVE_PS3_NET_SHARE
-   /* The PS3 Net Server's share, once an address is set. Opening it is
-    * the user's own action: the server is tried again at once. */
+   /* The PS3 Net Server's share. Shown with no address set too: the
+    * folder then tells how to set the share up. Opening it is the user's
+    * own action: the server is tried again at once. Nothing here
+    * contacts the server. */
    if (ps3_net_share_enabled())
-   {
       ps3_net_share_wake();
-      menu_entries_append(list,
-            PS3_NET_SHARE_ROOT_DIR,
-            msg_hash_to_str(MENU_ENUM_LABEL_FILE_DETECT_CORE_LIST_PUSH_DIR),
-            enum_idx,
-            FILE_TYPE_DIRECTORY, 0, 0, NULL);
-   }
+   menu_entries_append(list,
+         PS3_NET_SHARE_ROOT_DIR,
+         msg_hash_to_str(MENU_ENUM_LABEL_FILE_DETECT_CORE_LIST_PUSH_DIR),
+         enum_idx,
+         FILE_TYPE_DIRECTORY, 0, 0, NULL);
 #endif
 #endif
 

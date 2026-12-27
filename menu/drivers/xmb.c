@@ -4090,10 +4090,6 @@ static void xmb_context_reset_horizontal_list(xmb_handle_t *xmb)
 
          syslen  = fill_pathname(sysname, path_basename(path), "",
                sizeof(sysname));
-#ifdef HAVE_PS3_NET_SHARE
-         /* "<system> (Network).lpl" shows the system's icon */
-         syslen  = retrorsx_net_share_system_name(sysname, syslen);
-#endif
          __len   = fill_pathname_join_special(texturepath, iconpath, sysname,
                sizeof(texturepath));
          strlcpy_lit(texturepath + __len, ".png", sizeof(texturepath) - __len);
@@ -5124,6 +5120,9 @@ static uintptr_t xmb_icon_get_id(xmb_handle_t *xmb,
          return GFX_SURFACE_HANDLE(xmb->textures.list[XMB_TEXTURE_BLUETOOTH]);
       case MENU_ENUM_LABEL_NETWORK_INFORMATION:
       case MENU_ENUM_LABEL_NETWORK_SETTINGS:
+#ifdef HAVE_PS3_NET_SHARE
+      case MENU_ENUM_LABEL_PS3NET_LIST:
+#endif
       case MENU_ENUM_LABEL_SETTINGS_SHOW_NETWORK:
       case MENU_ENUM_LABEL_WIFI_SETTINGS:
       case MENU_ENUM_LABEL_NETWORK_INFO_ENTRY:

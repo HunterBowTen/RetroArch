@@ -15,6 +15,7 @@
 #include <string/stdstring.h>
 
 #include "playlists.h"
+#include "net_share_names.h"
 #include "../defaults.h"
 
 /* The ROMS folders a template's "@ROMS@" may stand for, in order: the
@@ -71,28 +72,35 @@ static bool ps3_path_on_network(const char *path)
    return !strncmp(path, "/ps3net:", STRLEN_CONST("/ps3net:"));
 }
 
+static bool ps3_playlist_seed_one(const char *src, const char *dst,
+      const bool *roots, bool absent);
+
 /* Removes a system list that still has no games when its folder is
  * empty or gone, so the menu shows only systems with games; it is
- * seeded again once its folder holds something */
-static void ps3_playlist_prune_empty(const char *path)
+ * seeded again once its folder holds something.
+ * A list whose only games are on the PS3 Net Server share (the share's
+ * scan made it for a system no drive had games of) stays; when a drive
+ * holds the system's games now, the list is made again for that drive's
+ * folder, from the template src, with the share's games in it, so that
+ * Refresh Playlist finds the drive's. Nothing here looks at the share:
+ * the games are told by the text of their paths. */
+static void ps3_playlist_prune_empty(const char *path, const char *src,
+      const bool *roots)
 {
    static const char key[] = "\"scan_content_dir\": \"";
    char folder[PATH_MAX_LENGTH];
-   void *buf      = NULL;
-   int64_t len    = 0;
+   void *buf          = NULL;
+   int64_t len        = 0;
    const char *at;
    const char *end;
-   bool empty     = false;
+   unsigned on_share  = 0;
+   unsigned elsewhere = 1;
 
    if (!filestream_read_file(path, &buf, &len))
       return;
-   if (     (at = strstr((const char*)buf, "\"items\""))
-         && (at = strchr(at, '[')))
-   {
-      for (at++; *at == ' ' || *at == '\t' || *at == '\r' || *at == '\n'; at++);
-      empty = *at == ']';
-   }
-   if (     empty
+   if (strstr((const char*)buf, "\"items\""))
+      retrorsx_net_share_list_games((const char*)buf, &on_share, &elsewhere);
+   if (     !elsewhere
          && (at = strstr((const char*)buf, key))
          && (end = strchr(at += STRLEN_CONST(key), '"'))
          && end > at
@@ -102,7 +110,31 @@ static void ps3_playlist_prune_empty(const char *path)
       /* A list of a network share is the user's to remove: looking
        * into its folder would wait for a server at every start */
       if (!ps3_path_on_network(folder) && !ps3_dir_has_entries(folder))
-         filestream_delete(path);
+      {
+         if (!on_share)
+            filestream_delete(path);
+         else
+         {
+            char fresh[PATH_MAX_LENGTH];
+            void *made        = NULL;
+            int64_t made_len  = 0;
+            strlcpy(fresh, path, sizeof(fresh));
+            strlcat(fresh, ".new", sizeof(fresh));
+            if (     ps3_playlist_seed_one(src, fresh, roots, false)
+                  && filestream_read_file(fresh, &made, &made_len))
+            {
+               unsigned games    = 0;
+               const char *old   = (const char*)buf;
+               char *text        = retrorsx_net_share_mix((const char*)made,
+                     &old, 1, path_basename(path), 1, &games);
+               if (text)
+                  filestream_write_file_atomic(path, text, strlen(text));
+               free(text);
+            }
+            free(made);
+            filestream_delete(fresh);
+         }
+      }
    }
    free(buf);
 }
@@ -112,8 +144,11 @@ static void ps3_playlist_prune_empty(const char *path)
  * drives too, but not the NTFS and exFAT ones, which only we can. */
 #define PS3_INTERNAL_DIR_KEY "\"internal_content_dir\": \""
 
+/* Makes the list dst from the template src, for the first drive whose
+ * folder of the system holds something. With absent, when none does:
+ * for the internal drive's folder, the place such games would be. */
 static bool ps3_playlist_seed_one(const char *src, const char *dst,
-      const bool *roots)
+      const bool *roots, bool absent)
 {
    char internal[128];
    char from[128];
@@ -159,15 +194,22 @@ static bool ps3_playlist_seed_one(const char *src, const char *dst,
       }
       else
       {
-         if (!roots[i] || (*internal && strncmp(to, "/dev_usb", 8)))
-            continue;
+         if (     !roots
+               || !roots[i]
+               || (*internal && strncmp(to, "/dev_usb", 8)))
+         {
+            /* (the internal drive is the last one) */
+            if (!(absent && i + 1 == ps3_roms_roots_count))
+               continue;
+         }
          _len = strlcpy(folder, to, sizeof(folder));
          strlcpy(folder + _len, at + STRLEN_CONST("@ROMS@"),
                (size_t)(end - at) - STRLEN_CONST("@ROMS@") + 1);
       }
       /* An empty folder gets no list: the menu shows only systems
        * with games */
-      if (!ps3_dir_has_entries(folder))
+      if (     !(absent && i + 1 == ps3_roms_roots_count)
+            && !ps3_dir_has_entries(folder))
          continue;
       if ((text = string_replace_substring((const char*)buf, (size_t)len,
             from, strlen(from), to, strlen(to))))
@@ -340,6 +382,13 @@ static void ps3_playlists_follow_drives(const char *dir)
    string_list_free(list);
 }
 
+bool ps3_playlist_seed_absent(const char *src, const char *dst)
+{
+   if (!ps3_roms_roots_count)
+      ps3_roms_roots_init();
+   return ps3_playlist_seed_one(src, dst, NULL, true);
+}
+
 void ps3_user_playlists_seed(const char *root)
 {
    bool roots[PS3_ROMS_ROOTS_MAX];
@@ -375,9 +424,9 @@ void ps3_user_playlists_seed(const char *root)
          fill_pathname_join(path, g_defaults.dirs[DEFAULT_DIR_PLAYLIST],
                path_basename(src), sizeof(path));
          if (path_is_valid(path))
-            ps3_playlist_prune_empty(path);
+            ps3_playlist_prune_empty(path, src, roots);
          if (!path_is_valid(path))
-            ps3_playlist_seed_one(src, path, roots);
+            ps3_playlist_seed_one(src, path, roots, false);
       }
    }
    string_list_free(list);

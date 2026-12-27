@@ -1604,6 +1604,21 @@ static int filebrowser_parse(
          ? msg_hash_to_str(MENU_ENUM_LABEL_VALUE_UNABLE_TO_READ_COMPRESSED_FILE)
          : msg_hash_to_str(MENU_ENUM_LABEL_VALUE_DIRECTORY_NOT_FOUND);
 #ifdef HAVE_PS3_NET_SHARE
+      /* The PS3 Net Server share with no address set: where to set it
+       * up, and the row that opens that screen */
+      if (!path_is_compressed && retrorsx_net_share_howto(path, 0))
+      {
+         unsigned line;
+         for (line = 0; (str = retrorsx_net_share_howto(path, line)); line++)
+            menu_entries_append(info_list, str, "",
+                  MENU_ENUM_LABEL_VALUE_DIRECTORY_NOT_FOUND, 0, 0, 0, NULL);
+         menu_entries_append(info_list,
+               msg_hash_to_str(MENU_ENUM_LABEL_VALUE_PS3NET_LIST),
+               MENU_ENUM_LABEL_PS3NET_LIST_STR,
+               MENU_ENUM_LABEL_PS3NET_LIST,
+               MENU_SETTING_ACTION, 0, 0, NULL);
+         goto end;
+      }
       /* The PS3 Net Server share: why the server could not be used */
       if (!path_is_compressed && retrorsx_net_share_why(path, why, sizeof(why)))
          str = why;
@@ -13568,6 +13583,37 @@ unsigned menu_displaylist_build_list(
             }
          }
          break;
+#ifdef HAVE_PS3_NET_SHARE
+      case DISPLAYLIST_PS3NET_LIST:
+         /* Main Menu, PS3 Net Server: the steps, the settings and the
+          * actions of the share on one screen */
+         {
+            static const struct
+            {
+               enum msg_hash_enums label;
+               enum menu_displaylist_parse_type parse;
+            } rows[] = {
+               {MENU_ENUM_LABEL_PS3NET_SERVER,  PARSE_ONLY_STRING},
+               {MENU_ENUM_LABEL_PS3NET_PORT,    PARSE_ONLY_UINT},
+               {MENU_ENUM_LABEL_PS3NET_TIMEOUT, PARSE_ONLY_UINT},
+               {MENU_ENUM_LABEL_PS3NET_TEST,    PARSE_ACTION},
+               {MENU_ENUM_LABEL_PS3NET_SCAN,    PARSE_ACTION},
+               {MENU_ENUM_LABEL_PS3NET_BROWSE,  PARSE_ACTION}
+            };
+            const char *line;
+
+            for (i = 0; (line = retrorsx_net_share_guide(i)); i++)
+               if (menu_entries_append(list, line, "",
+                        MENU_ENUM_LABEL_SYSTEM_INFO_ENTRY,
+                        MENU_SETTINGS_CORE_INFO_NONE, 0, 0, NULL))
+                  count++;
+            for (i = 0; i < ARRAY_SIZE(rows); i++)
+               if (MENU_DISPLAYLIST_PARSE_SETTINGS_ENUM(list,
+                        rows[i].label, rows[i].parse, false) == 0)
+                  count++;
+         }
+         break;
+#endif
       case DISPLAYLIST_NETWORK_SETTINGS_LIST:
          {
             bool netplay_allow_slaves    = settings->bools.netplay_allow_slaves;
@@ -13576,6 +13622,7 @@ unsigned menu_displaylist_build_list(
             bool network_remote_enable   = settings->bools.network_remote_enable;
             static menu_displaylist_build_info_selective_t build_list[] = {
 #ifdef HAVE_PS3_NET_SHARE
+               {MENU_ENUM_LABEL_PS3NET_HELP,                        PARSE_ACTION,      true},
                {MENU_ENUM_LABEL_PS3NET_SERVER,                      PARSE_ONLY_STRING, true},
                {MENU_ENUM_LABEL_PS3NET_PORT,                        PARSE_ONLY_UINT,   true},
                {MENU_ENUM_LABEL_PS3NET_TIMEOUT,                     PARSE_ONLY_UINT,   true},
@@ -20430,6 +20477,9 @@ static bool menu_displaylist_ctl_internal(
          case DISPLAYLIST_CHEAT_DETAILS_SETTINGS_LIST:
          case DISPLAYLIST_CHEAT_SEARCH_SETTINGS_LIST:
          case DISPLAYLIST_NETWORK_SETTINGS_LIST:
+#ifdef HAVE_PS3_NET_SHARE
+         case DISPLAYLIST_PS3NET_LIST:
+#endif
          case DISPLAYLIST_NETPLAY_LOBBY_FILTERS_LIST:
          case DISPLAYLIST_OPTIONS_CHEATS:
          case DISPLAYLIST_NETWORK_INFO:
@@ -20762,6 +20812,15 @@ static bool menu_displaylist_ctl_internal(
                         count++;
                   }
                }
+
+#ifdef HAVE_PS3_NET_SHARE
+               /* Games from a computer in the home network: the share's
+                * how-to, settings and actions on one screen */
+               if (MENU_DISPLAYLIST_PARSE_SETTINGS_ENUM(info->list,
+                        MENU_ENUM_LABEL_PS3NET_LIST,
+                        PARSE_ACTION, false) == 0)
+                  count++;
+#endif
 
                /* Show History and Favorites in menus without sidebar/tabs */
                if (menu_history_in_main_menu(menu_ident, settings))

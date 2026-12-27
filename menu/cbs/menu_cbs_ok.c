@@ -3272,6 +3272,16 @@ static int action_ok_playlist_entry_collection(const char *path,
       strlcpy(content_path, entry->path, sizeof(content_path));
       playlist_resolve_path(PLAYLIST_LOAD, false, content_path, sizeof(content_path));
    }
+#ifdef HAVE_PS3_NET_SHARE
+   /* A game of the PS3 Net Server share, and the share cannot be used:
+    * its own message, and no start */
+   if (!retrorsx_net_share_can_start(content_path))
+   {
+      if (playlist_initialized && tmp_playlist)
+         playlist_free(tmp_playlist);
+      return 0;
+   }
+#endif
 
    /* Cache entry label */
    if (entry->label && *entry->label)
@@ -10490,6 +10500,27 @@ static int action_ok_ps3net_test(const char *path,
    return 0;
 }
 
+static int action_ok_ps3net_help(const char *path,
+      const char *label, unsigned type, size_t idx, size_t entry_idx)
+{
+   retrorsx_net_share_next_step();
+   return 0;
+}
+
+/* Main Menu, PS3 Net Server, Open the Share's Folder: the file browser
+ * at the share, as its row of Load Content opens it */
+static int action_ok_ps3net_browse(const char *path,
+      const char *label, unsigned type, size_t idx, size_t entry_idx)
+{
+   const char *folder = retrorsx_net_share_folder();
+   filebrowser_clear_type();
+   return generic_action_ok_displaylist_push(
+         folder, folder,
+         MENU_ENUM_LABEL_FAVORITES_STR, FILE_TYPE_DIRECTORY,
+         idx, entry_idx,
+         ACTION_OK_DL_CONTENT_LIST);
+}
+
 static int action_ok_ps3net_scan(const char *path,
       const char *label, unsigned type, size_t idx, size_t entry_idx)
 {
@@ -10897,6 +10928,9 @@ static int menu_cbs_init_bind_ok_compare_label(menu_file_list_cbs_t *cbs,
          {MENU_ENUM_LABEL_PLAYLIST_MANAGER_REFRESH_PLAYLIST,   action_ok_playlist_refresh},
          {MENU_ENUM_LABEL_PLAYLIST_MANAGER_REFRESH_ALL_PLAYLISTS, action_ok_playlist_refresh_all},
 #ifdef HAVE_PS3_NET_SHARE
+         {MENU_ENUM_LABEL_PS3NET_LIST,                         action_ok_push_default},
+         {MENU_ENUM_LABEL_PS3NET_BROWSE,                       action_ok_ps3net_browse},
+         {MENU_ENUM_LABEL_PS3NET_HELP,                         action_ok_ps3net_help},
          {MENU_ENUM_LABEL_PS3NET_TEST,                         action_ok_ps3net_test},
          {MENU_ENUM_LABEL_PS3NET_SCAN,                         action_ok_ps3net_scan},
 #endif

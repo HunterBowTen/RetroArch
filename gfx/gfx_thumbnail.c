@@ -3243,12 +3243,6 @@ bool gfx_thumbnail_set_system(gfx_thumbnail_path_data_t *path_data,
       path_data->system_len = strlcpy_lit(path_data->system, "MAME", sizeof(path_data->system));
    else
       path_data->system_len = strlcpy(path_data->system, system, sizeof(path_data->system));
-#ifdef HAVE_PS3_NET_SHARE
-   /* "<system> (Network)" shows the box art of <system> */
-   if (path_data->system_len < sizeof(path_data->system))
-      path_data->system_len = retrorsx_net_share_system_name(
-            path_data->system, path_data->system_len);
-#endif
 
    /* Addendum: Now that we have per-playlist thumbnail display
     * modes, we must extract them here - otherwise
@@ -3331,6 +3325,10 @@ bool gfx_thumbnail_set_content(gfx_thumbnail_path_data_t *path_data, const char 
 
    if (!label || !*label)
       return false;
+#ifdef HAVE_PS3_NET_SHARE
+   /* A game of the share: its picture goes by its name, without "[ps3net] " */
+   label = retrorsx_net_share_label(label);
+#endif
 
    /* Cache content label */
    strlcpy(path_data->content_label,
@@ -3513,6 +3511,10 @@ bool gfx_thumbnail_set_content_playlist(
       strlcpy(path_data->content_core_name,
             core_name, sizeof(path_data->content_core_name));
 
+#ifdef HAVE_PS3_NET_SHARE
+   /* A game of the share: its picture goes by its name, without "[ps3net] " */
+   content_label = retrorsx_net_share_label(content_label);
+#endif
    /* Get content label */
    if (content_label && *content_label)
       strlcpy(path_data->content_label,
@@ -3558,10 +3560,6 @@ bool gfx_thumbnail_set_content_playlist(
    {
       gfx_thumbnail_system_name(path_data->content_db_name,
             sizeof(path_data->content_db_name), db_name);
-#ifdef HAVE_PS3_NET_SHARE
-      retrorsx_net_share_system_name(path_data->content_db_name,
-            strlen(path_data->content_db_name));
-#endif
    }
 
    /* Playlist entry is valid -> it is now 'safe' to

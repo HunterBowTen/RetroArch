@@ -36,6 +36,9 @@
 #include <queues/mpsc_stack.h>
 
 #include "playlist.h"
+#ifdef HAVE_PS3_NET_SHARE
+#include "retrorsx/net_share.h"
+#endif
 #include "verbosity.h"
 #include "file_path_special.h"
 #include "core_info.h"
@@ -1764,6 +1767,14 @@ bool playlist_content_path_is_valid(const char *path)
    /* Sanity check */
    if (!path || !*path)
       return false;
+#ifdef HAVE_PS3_NET_SHARE
+   /* A game of the PS3 Net Server share is taken to be there: a rescan
+    * of the drives or a clean-up of the list must neither wait for the
+    * server nor drop the game while the server is off. Add Games From
+    * the PS3 Net Server is what removes the ones that are gone. */
+   if (retrorsx_net_share_on_share(path))
+      return true;
+#endif
 #if TARGET_OS_IPHONE
    fill_pathname_expand_special(expanded_path, path, sizeof(expanded_path));
    path = expanded_path;

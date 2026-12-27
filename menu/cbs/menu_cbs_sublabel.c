@@ -1799,6 +1799,18 @@ static int action_bind_sublabel_generic(
    return 0;
 }
 
+#ifdef HAVE_PS3_NET_SHARE
+static int action_bind_sublabel_ps3net_dir(
+      file_list_t *list,
+      unsigned type, unsigned i,
+      const char *label, const char *path,
+      char *s, size_t len)
+{
+   strlcpy(s, "Games on a computer in your home network (ps3netsrv)", len);
+   return 1;
+}
+#endif
+
 static int action_bind_sublabel_from_enum(
       file_list_t *list,
       unsigned type, unsigned i,
@@ -2072,6 +2084,17 @@ int menu_cbs_init_bind_sublabel(menu_file_list_cbs_t *cbs,
       return 0;
 
    BIND_ACTION_SUBLABEL(cbs, action_bind_sublabel_generic);
+
+#ifdef HAVE_PS3_NET_SHARE
+   /* The share's row in Load Content says what it is */
+   if (     type == FILE_TYPE_DIRECTORY
+         && path
+         && string_is_equal(path, "/ps3net:/"))
+   {
+      BIND_ACTION_SUBLABEL(cbs, action_bind_sublabel_ps3net_dir);
+      return 0;
+   }
+#endif
 
    for (i = 0; i < ARRAY_SIZE(info_list); i++)
    {
@@ -3011,6 +3034,9 @@ int menu_cbs_init_bind_sublabel(menu_file_list_cbs_t *cbs,
       { MENU_ENUM_LABEL_NETPLAY_INPUT_LATENCY_FRAMES_MIN, MENU_ENUM_SUBLABEL_NETPLAY_INPUT_LATENCY_FRAMES_MIN },
       { MENU_ENUM_LABEL_NETPLAY_INPUT_LATENCY_FRAMES_RANGE, MENU_ENUM_SUBLABEL_NETPLAY_INPUT_LATENCY_FRAMES_RANGE },
       { MENU_ENUM_LABEL_NETPLAY_TCP_UDP_PORT, MENU_ENUM_SUBLABEL_NETPLAY_TCP_UDP_PORT },
+      { MENU_ENUM_LABEL_PS3NET_LIST, MENU_ENUM_SUBLABEL_PS3NET_LIST },
+      { MENU_ENUM_LABEL_PS3NET_BROWSE, MENU_ENUM_SUBLABEL_PS3NET_BROWSE },
+      { MENU_ENUM_LABEL_PS3NET_HELP, MENU_ENUM_SUBLABEL_PS3NET_HELP },
       { MENU_ENUM_LABEL_PS3NET_SERVER, MENU_ENUM_SUBLABEL_PS3NET_SERVER },
       { MENU_ENUM_LABEL_PS3NET_PORT, MENU_ENUM_SUBLABEL_PS3NET_PORT },
       { MENU_ENUM_LABEL_PS3NET_TIMEOUT, MENU_ENUM_SUBLABEL_PS3NET_TIMEOUT },

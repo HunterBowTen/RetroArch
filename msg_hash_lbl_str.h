@@ -1528,6 +1528,9 @@ extern const struct msg_hash_us_lbl_blob_s msg_hash_us_lbl_blob;
 #define MENU_ENUM_LABEL_VIDEO_WINDOW_OFFSET_Y_STR (msg_hash_us_lbl_blob.m_MENU_ENUM_LABEL_VIDEO_WINDOW_OFFSET_Y)
 #define MENU_ENUM_LABEL_VIDEO_GPU_INDEX_STR (msg_hash_us_lbl_blob.m_MENU_ENUM_LABEL_VIDEO_GPU_INDEX)
 #define MENU_ENUM_LABEL_MIDI_VOLUME_STR (msg_hash_us_lbl_blob.m_MENU_ENUM_LABEL_MIDI_VOLUME)
+#define MENU_ENUM_LABEL_PS3NET_LIST_STR (msg_hash_us_lbl_blob.m_MENU_ENUM_LABEL_PS3NET_LIST)
+#define MENU_ENUM_LABEL_PS3NET_BROWSE_STR (msg_hash_us_lbl_blob.m_MENU_ENUM_LABEL_PS3NET_BROWSE)
+#define MENU_ENUM_LABEL_PS3NET_HELP_STR (msg_hash_us_lbl_blob.m_MENU_ENUM_LABEL_PS3NET_HELP)
 #define MENU_ENUM_LABEL_PS3NET_SERVER_STR (msg_hash_us_lbl_blob.m_MENU_ENUM_LABEL_PS3NET_SERVER)
 #define MENU_ENUM_LABEL_PS3NET_PORT_STR (msg_hash_us_lbl_blob.m_MENU_ENUM_LABEL_PS3NET_PORT)
 #define MENU_ENUM_LABEL_PS3NET_TIMEOUT_STR (msg_hash_us_lbl_blob.m_MENU_ENUM_LABEL_PS3NET_TIMEOUT)
@@ -3414,6 +3417,9 @@ extern const struct msg_hash_us_lbl_blob_s msg_hash_us_lbl_blob;
 #define MENU_ENUM_LABEL_VIDEO_WINDOW_OFFSET_Y_STR "video_window_offset_y"
 #define MENU_ENUM_LABEL_VIDEO_GPU_INDEX_STR "gpu_index"
 #define MENU_ENUM_LABEL_MIDI_VOLUME_STR "midi_volume"
+#define MENU_ENUM_LABEL_PS3NET_LIST_STR "ps3net_list"
+#define MENU_ENUM_LABEL_PS3NET_BROWSE_STR "ps3net_browse"
+#define MENU_ENUM_LABEL_PS3NET_HELP_STR "ps3net_help"
 #define MENU_ENUM_LABEL_PS3NET_SERVER_STR "ps3net_server"
 #define MENU_ENUM_LABEL_PS3NET_PORT_STR "ps3net_port"
 #define MENU_ENUM_LABEL_PS3NET_TIMEOUT_STR "ps3net_timeout"
