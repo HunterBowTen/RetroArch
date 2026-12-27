@@ -532,6 +532,8 @@ typedef struct settings
       unsigned smb_client_timeout;
       unsigned smb_client_readahead;
 #endif
+      unsigned ps3net_port;
+      unsigned ps3net_timeout;
 #ifdef HAVE_NFSCLIENT
       unsigned nfs_timeout;
       unsigned nfs_num_contexts;
@@ -1538,6 +1540,7 @@ typedef struct settings
       char smb_client_realm[128];
       char smb_client_kdc[256];
 #endif
+      char ps3net_server[256];
 #ifdef HAVE_NFSCLIENT
       char nfs_server[256];
       char nfs_export[PATH_MAX_LENGTH];

@@ -55,6 +55,9 @@
 
 #include "../menu_driver.h"
 #include "../menu_cbs.h"
+#ifdef HAVE_PS3_NET_SHARE
+#include "../../retrorsx/net_share.h"
+#endif
 #include "../menu_displaylist.h"
 #include "../menu_entries.h"
 #include "../menu_setting.h"
@@ -10479,6 +10482,22 @@ static int action_ok_playlist_refresh_all(const char *path,
    return 0;
 }
 
+#ifdef HAVE_PS3_NET_SHARE
+static int action_ok_ps3net_test(const char *path,
+      const char *label, unsigned type, size_t idx, size_t entry_idx)
+{
+   retrorsx_net_share_test();
+   return 0;
+}
+
+static int action_ok_ps3net_scan(const char *path,
+      const char *label, unsigned type, size_t idx, size_t entry_idx)
+{
+   retrorsx_net_share_scan();
+   return 0;
+}
+#endif
+
 #ifdef HAVE_MIST
 static int action_ok_core_steam_install(
       const char *path,
@@ -10877,6 +10896,10 @@ static int menu_cbs_init_bind_ok_compare_label(menu_file_list_cbs_t *cbs,
          {MENU_ENUM_LABEL_PLAYLIST_MANAGER_CLEAN_PLAYLIST,     action_ok_playlist_clean},
          {MENU_ENUM_LABEL_PLAYLIST_MANAGER_REFRESH_PLAYLIST,   action_ok_playlist_refresh},
          {MENU_ENUM_LABEL_PLAYLIST_MANAGER_REFRESH_ALL_PLAYLISTS, action_ok_playlist_refresh_all},
+#ifdef HAVE_PS3_NET_SHARE
+         {MENU_ENUM_LABEL_PS3NET_TEST,                         action_ok_ps3net_test},
+         {MENU_ENUM_LABEL_PS3NET_SCAN,                         action_ok_ps3net_scan},
+#endif
          {MENU_ENUM_LABEL_ACCOUNTS_RETRO_ACHIEVEMENTS,         action_ok_push_accounts_cheevos_list},
 #ifdef HAVE_LAKKA
          {MENU_ENUM_LABEL_EJECT_DISC,                          action_ok_push_eject_disc},

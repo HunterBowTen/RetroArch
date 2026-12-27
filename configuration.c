@@ -2089,6 +2089,9 @@ static struct config_array_setting *populate_settings_array(
    SETTING_ARRAY("pyrowave_device_name", settings->arrays.pyrowave_device_name, false, NULL, true);
 #endif
    /* Arrays */
+#ifdef HAVE_PS3_NET_SHARE
+   SETTING_ARRAY("ps3net_server",                settings->arrays.ps3net_server, false, NULL, true);
+#endif
    SETTING_ARRAY("audio_driver",                 settings->arrays.audio_driver, false, NULL, true);
 #ifdef HAVE_COMPANION_WIMP
    SETTING_ARRAY("desktop_menu_dock_search",     settings->arrays.desktop_menu_dock_search, false, NULL, true);

@@ -39,6 +39,9 @@
 #include "../../gfx/gfx_surface.h"
 #include "../../gfx/video_thread_wrapper.h"
 #include "../menu_cbs.h"
+#ifdef HAVE_PS3_NET_SHARE
+#include "../../retrorsx/net_share.h"
+#endif
 #include "../menu_driver.h"
 #include "../menu_value_color.h"
 #include "../menu_media_controls.h"
@@ -5844,6 +5847,10 @@ static void ozone_context_reset_horizontal_list(ozone_handle_t *ozone)
          RHMAP_SET_STR(ozone->playlist_db_node_map, path, node);
 
          syslen   = fill_pathname(sysname, path_basename(path), "", sizeof(sysname));
+#ifdef HAVE_PS3_NET_SHARE
+         /* "<system> (Network).lpl" shows the system's icon */
+         syslen   = retrorsx_net_share_system_name(sysname, syslen);
+#endif
          __len    = fill_pathname_join_special(texturepath,
                ozone->icons_path, sysname,
                sizeof(texturepath));

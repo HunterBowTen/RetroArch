@@ -198,6 +198,42 @@
 #define sysFsReaddir  ps3_usb_fs_readdir
 #define sysFsClosedir ps3_usb_fs_closedir
 #endif
+#if defined(__PSL1GHT__) && defined(HAVE_PS3_NET_SHARE)
+/* The PS3 Net Server's share (/ps3net:/): its paths go to the share's
+ * code first, every other path on as before (the USB drives' code above,
+ * then sysFs). File reads take the share through newlib, which the same
+ * library hooks. */
+#include <ps3_net_share.h>
+static s32 ps3_share_fs_stat(const char *path, sysFSStat *st)
+{
+   s32 ret;
+   return ps3_net_fs_stat(path, st, &ret) ? ret : sysFsStat(path, st);
+}
+static s32 ps3_share_fs_opendir(const char *path, s32 *fd)
+{
+   s32 ret;
+   return ps3_net_fs_opendir(path, fd, &ret) ? ret : sysFsOpendir(path, fd);
+}
+static s32 ps3_share_fs_readdir(s32 fd, sysFSDirent *entry, u64 *nread)
+{
+   s32 ret;
+   return ps3_net_fs_readdir(fd, entry, nread, &ret) ? ret
+      : sysFsReaddir(fd, entry, nread);
+}
+static s32 ps3_share_fs_closedir(s32 fd)
+{
+   s32 ret;
+   return ps3_net_fs_closedir(fd, &ret) ? ret : sysFsClosedir(fd);
+}
+#undef sysFsStat
+#undef sysFsOpendir
+#undef sysFsReaddir
+#undef sysFsClosedir
+#define sysFsStat     ps3_share_fs_stat
+#define sysFsOpendir  ps3_share_fs_opendir
+#define sysFsReaddir  ps3_share_fs_readdir
+#define sysFsClosedir ps3_share_fs_closedir
+#endif
 #endif
 
 #if defined(VITA)

@@ -41,6 +41,9 @@
 
 #include "../record/record_native_buffer.h"
 #include "menu_setting.h"
+#ifdef HAVE_PS3_NET_SHARE
+#include "../retrorsx/net_share.h"
+#endif
 #include "menu_displaylist.h"
 #include "menu_cbs.h"
 #include "menu_driver.h"
@@ -13174,6 +13177,15 @@ static void general_write_handler(rarch_setting_t *setting)
       case MENU_ENUM_LABEL_SMB_CLIENT_READAHEAD:
          /* the client keeps copies of the numbers */
          retroarch_smb_init();
+         break;
+#endif
+#ifdef HAVE_PS3_NET_SHARE
+      case MENU_ENUM_LABEL_PS3NET_SERVER:
+      case MENU_ENUM_LABEL_PS3NET_PORT:
+      case MENU_ENUM_LABEL_PS3NET_TIMEOUT:
+         /* the library keeps copies, and a connection made with the
+          * old ones */
+         retrorsx_net_share_apply();
          break;
 #endif
 #ifdef HAVE_NFSCLIENT

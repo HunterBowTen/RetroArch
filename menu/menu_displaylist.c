@@ -157,6 +157,9 @@
 #include "../network/wifi_driver.h"
 #endif
 #include "../tasks/task_content.h"
+#ifdef HAVE_PS3_NET_SHARE
+#include "../retrorsx/net_share.h"
+#endif
 #include "../tasks/tasks_internal.h"
 #include "../gfx/gfx_thumbnail_results.h"
 #include "../dynamic.h"
@@ -1591,9 +1594,17 @@ static int filebrowser_parse(
 
    if (!ret)
    {
+#ifdef HAVE_PS3_NET_SHARE
+      char why[256];
+#endif
       const char *str = path_is_compressed
          ? msg_hash_to_str(MENU_ENUM_LABEL_VALUE_UNABLE_TO_READ_COMPRESSED_FILE)
          : msg_hash_to_str(MENU_ENUM_LABEL_VALUE_DIRECTORY_NOT_FOUND);
+#ifdef HAVE_PS3_NET_SHARE
+      /* The PS3 Net Server share: why the server could not be used */
+      if (!path_is_compressed && retrorsx_net_share_why(path, why, sizeof(why)))
+         str = why;
+#endif
 
 #if defined(HAVE_NFSCLIENT) || defined(HAVE_SMBCLIENT)
       if (!path_is_compressed && path && *path)
@@ -13641,6 +13652,13 @@ unsigned menu_displaylist_build_list(
             bool network_cmd_enable      = settings->bools.network_cmd_enable;
             bool network_remote_enable   = settings->bools.network_remote_enable;
             static menu_displaylist_build_info_selective_t build_list[] = {
+#ifdef HAVE_PS3_NET_SHARE
+               {MENU_ENUM_LABEL_PS3NET_SERVER,                      PARSE_ONLY_STRING, true},
+               {MENU_ENUM_LABEL_PS3NET_PORT,                        PARSE_ONLY_UINT,   true},
+               {MENU_ENUM_LABEL_PS3NET_TIMEOUT,                     PARSE_ONLY_UINT,   true},
+               {MENU_ENUM_LABEL_PS3NET_TEST,                        PARSE_ACTION,      true},
+               {MENU_ENUM_LABEL_PS3NET_SCAN,                        PARSE_ACTION,      true},
+#endif
 #ifdef HAVE_SMBCLIENT
                {MENU_ENUM_LABEL_SMB_CLIENT_SETTINGS,                PARSE_ACTION,      true},
 #endif

@@ -2492,6 +2492,11 @@
 #define DEFAULT_SMB_CLIENT_MAX_READAHEAD 16384
 #endif
 
+/* PS3 Net Server share (/ps3net:/): the server's TCP port, and the seconds
+ * to wait for it on each request */
+#define DEFAULT_PS3NET_PORT 38008
+#define DEFAULT_PS3NET_TIMEOUT 3
+
 /* NFS client (nfs://): pool size, timeout in seconds, and the NFS and
  * MOUNT ports, 0 meaning ask the server's portmapper. */
 #define DEFAULT_NFS_NUM_CONTEXTS 4

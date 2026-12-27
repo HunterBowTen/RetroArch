@@ -58,6 +58,18 @@ ifneq ($(PS3_USB_DRIVES),)
    LIBS += $(PS3_USB_DRIVES)/libps3usbdrives.a
 endif
 
+# Games from a PS3 Net Server share, read-only: the library RetroRSX's build
+# makes from src/net-share
+ifneq ($(PS3_NET_SHARE),)
+   DEFINES += -DHAVE_PS3_NET_SHARE
+   # A test tool, in no release: the connection test also logs what reads cost
+   ifeq ($(RETRORSX_NET_SHARE_MEASURE), 1)
+      DEFINES += -DRETRORSX_NET_SHARE_MEASURE
+   endif
+   INCLUDE += -I$(PS3_NET_SHARE)/include
+   LIBS += $(PS3_NET_SHARE)/libps3netshare.a
+endif
+
 MACHDEP := -D__PSL1GHT__ -D__PS3__ -mcpu=cell
 DEFINES += -DRARCH_SINC_OBJECT
 CFLAGS += -Wall $(DEFINES) $(MACHDEP) $(INCLUDE)

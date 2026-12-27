@@ -68,6 +68,9 @@
 #include "../../command.h"
 #include "../menu_cbs.h"
 #endif
+#ifdef HAVE_PS3_NET_SHARE
+#include "../../retrorsx/net_share.h"
+#endif
 
 #ifdef HAVE_AUDIOMIXER
 #include "../../audio/audio_driver.h"
@@ -4078,6 +4081,10 @@ static void xmb_context_reset_horizontal_list(xmb_handle_t *xmb)
 
          syslen  = fill_pathname(sysname, path_basename(path), "",
                sizeof(sysname));
+#ifdef HAVE_PS3_NET_SHARE
+         /* "<system> (Network).lpl" shows the system's icon */
+         syslen  = retrorsx_net_share_system_name(sysname, syslen);
+#endif
          __len   = fill_pathname_join_special(texturepath, iconpath, sysname,
                sizeof(texturepath));
          strlcpy_lit(texturepath + __len, ".png", sizeof(texturepath) - __len);

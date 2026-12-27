@@ -65,6 +65,9 @@
 #if defined(HAVE_PS3_USB_DRIVES) && !defined(IS_SALAMANDER)
 #include <ps3_usb_drives.h>
 #endif
+#if defined(HAVE_PS3_NET_SHARE) && !defined(IS_SALAMANDER)
+#include <ps3_net_share.h>
+#endif
 
 #if !defined(IS_SALAMANDER) && defined(HAVE_NETWORKING)
 #include "../../network/netplay/netplay.h"
@@ -636,6 +639,9 @@ static void frontend_ps3_deinit(void *data)
 #ifdef HAVE_PS3_USB_DRIVES
    ps3_usb_drives_unmount();
 #endif
+#ifdef HAVE_PS3_NET_SHARE
+   ps3_net_share_close();
+#endif
 
 #if defined(HAVE_SYSMODULES)
 #ifdef HAVE_FREETYPE
@@ -705,6 +711,11 @@ static int frontend_ps3_exec_exitspawn(const char *path,
 #if defined(HAVE_PS3_USB_DRIVES) && !defined(IS_SALAMANDER)
    /* The next process mounts the drives again */
    ps3_usb_drives_unmount();
+#endif
+#if defined(HAVE_PS3_NET_SHARE) && !defined(IS_SALAMANDER)
+   /* The server keeps one connection for this console: the next process
+    * makes its own, which a connection left open here would be cut by */
+   ps3_net_share_close();
 #endif
 
 #ifndef __PSL1GHT__
@@ -940,6 +951,19 @@ static int frontend_ps3_parse_drive_list(void *data, bool load_content)
                msg_hash_to_str(MENU_ENUM_LABEL_FILE_DETECT_CORE_LIST_PUSH_DIR),
                enum_idx,
                FILE_TYPE_DIRECTORY, 0, 0, NULL);
+   }
+#endif
+#ifdef HAVE_PS3_NET_SHARE
+   /* The PS3 Net Server's share, once an address is set. Opening it is
+    * the user's own action: the server is tried again at once. */
+   if (ps3_net_share_enabled())
+   {
+      ps3_net_share_wake();
+      menu_entries_append(list,
+            PS3_NET_SHARE_ROOT_DIR,
+            msg_hash_to_str(MENU_ENUM_LABEL_FILE_DETECT_CORE_LIST_PUSH_DIR),
+            enum_idx,
+            FILE_TYPE_DIRECTORY, 0, 0, NULL);
    }
 #endif
 #endif

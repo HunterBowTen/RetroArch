@@ -2,6 +2,9 @@
 # to OBJ: each is an object of its own, outside griffin.o and its full TOC.
 RETRORSX_OBJ := retrorsx/playlists.o retrorsx/import_saves.o retrorsx/avtap.o \
 	retrorsx/dos_options.o retrorsx/default_remap.o
+ifneq ($(PS3_NET_SHARE),)
+RETRORSX_OBJ += retrorsx/net_share.o
+endif
 
 # Shaders, assembled with cgcomp -f -a from the .fpa beside each .fpo
 SHADER_OBJS += retrorsx/shaders/crt_tv.fpo.o

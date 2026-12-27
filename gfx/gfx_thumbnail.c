@@ -82,6 +82,9 @@
 #endif
 
 #include "../tasks/tasks_internal.h"
+#ifdef HAVE_PS3_NET_SHARE
+#include "../retrorsx/net_share.h"
+#endif
 #include <compat/strl.h>
 
 #define DEFAULT_GFX_THUMBNAIL_STREAM_DELAY  (50.0f) /* ms */
@@ -3240,6 +3243,12 @@ bool gfx_thumbnail_set_system(gfx_thumbnail_path_data_t *path_data,
       path_data->system_len = strlcpy_lit(path_data->system, "MAME", sizeof(path_data->system));
    else
       path_data->system_len = strlcpy(path_data->system, system, sizeof(path_data->system));
+#ifdef HAVE_PS3_NET_SHARE
+   /* "<system> (Network)" shows the box art of <system> */
+   if (path_data->system_len < sizeof(path_data->system))
+      path_data->system_len = retrorsx_net_share_system_name(
+            path_data->system, path_data->system_len);
+#endif
 
    /* Addendum: Now that we have per-playlist thumbnail display
     * modes, we must extract them here - otherwise
@@ -3546,8 +3555,14 @@ bool gfx_thumbnail_set_content_playlist(
    if (!db_name || !*db_name)
       playlist_get_db_name(playlist, idx, &db_name);
    if (db_name && *db_name)
+   {
       gfx_thumbnail_system_name(path_data->content_db_name,
             sizeof(path_data->content_db_name), db_name);
+#ifdef HAVE_PS3_NET_SHARE
+      retrorsx_net_share_system_name(path_data->content_db_name,
+            strlen(path_data->content_db_name));
+#endif
+   }
 
    /* Playlist entry is valid -> it is now 'safe' to
     * extract any remaining playlist metadata

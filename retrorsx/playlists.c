@@ -63,6 +63,14 @@ static bool ps3_dir_has_entries(const char *dir)
    return ret;
 }
 
+/* Whether a path is on the PS3 Net Server share: nothing that runs at
+ * start may open, list or stat one. The moved-drive code never does,
+ * because ps3_drive_root_len() does not take the share for a drive. */
+static bool ps3_path_on_network(const char *path)
+{
+   return !strncmp(path, "/ps3net:", STRLEN_CONST("/ps3net:"));
+}
+
 /* Removes a system list that still has no games when its folder is
  * empty or gone, so the menu shows only systems with games; it is
  * seeded again once its folder holds something */
@@ -91,7 +99,9 @@ static void ps3_playlist_prune_empty(const char *path)
          && (size_t)(end - at) < sizeof(folder))
    {
       strlcpy(folder, at, (size_t)(end - at) + 1);
-      if (!ps3_dir_has_entries(folder))
+      /* A list of a network share is the user's to remove: looking
+       * into its folder would wait for a server at every start */
+      if (!ps3_path_on_network(folder) && !ps3_dir_has_entries(folder))
          filestream_delete(path);
    }
    free(buf);

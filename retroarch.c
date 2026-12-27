@@ -257,6 +257,9 @@
 #endif
 #include "tasks/task_content.h"
 #include "tasks/tasks_internal.h"
+#ifdef HAVE_PS3_NET_SHARE
+#include "retrorsx/net_share.h"
+#endif
 
 #include "version.h"
 #include "version_git.h"
@@ -9396,6 +9399,11 @@ static bool retroarch_parse_input_and_config(
 #endif
 #ifdef HAVE_NFSCLIENT
       retroarch_nfs_init();
+#endif
+#ifdef HAVE_PS3_NET_SHARE
+      /* The PS3 Net Server of the settings. Nothing is connected here:
+       * a start never waits for a server. */
+      retrorsx_net_share_apply();
 #endif
 
       /* Remember the startup config path so "Save Main
