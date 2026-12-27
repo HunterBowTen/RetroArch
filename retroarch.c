@@ -7324,6 +7324,16 @@ void retroarch_drain_tasks_for_exit(void)
    task_queue_wait_timeout(NULL, NULL, 3 * 1000 * 1000);
 }
 
+#if !defined(HAVE_DYNAMIC)
+/* Whether a quit has written the configuration
+ * (retroarch_main_quit_begin()). The loop also ends with no quit: a
+ * game from a list that another core's program runs only sets the
+ * shutdown flag (task_push_load_content_from_playlist_from_menu()).
+ * main_exit() then writes the configuration itself, or the program
+ * started next reads the file as it was before the menu changed it. */
+static bool rarch_quit_wrote_config = false;
+#endif
+
 void main_exit(void *args)
 {
    struct rarch_state *p_rarch  = &rarch_st;
@@ -7347,6 +7357,20 @@ void main_exit(void *args)
 #endif
 
    video_driver_restore_cached(settings);
+
+#if !defined(HAVE_DYNAMIC)
+   /* No quit came before: write what a quit writes. Active overrides
+    * still block the main file here; the core's deinit below unloads
+    * them, which writes what was changed during the game. */
+   if (!rarch_quit_wrote_config && settings)
+   {
+      rarch_quit_wrote_config = true;
+      if (settings->bools.config_save_on_exit)
+         command_event(CMD_EVENT_MENU_SAVE_CURRENT_CONFIG, NULL);
+      else
+         config_save_file_salamander();
+   }
+#endif
 
 #if defined(HAVE_GFX_WIDGETS)
    /* Do not want display widgets to live any more. Only this thread
@@ -11583,6 +11607,7 @@ static bool retroarch_main_quit_begin(void)
       config_save_file_salamander();
       if (config_save_on_exit)
          command_event(CMD_EVENT_MENU_SAVE_CURRENT_CONFIG, NULL);
+      rarch_quit_wrote_config = true;
    }
 #endif
 
