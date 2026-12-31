@@ -58,6 +58,7 @@
 #include "../retroarch.h"
 #include "../verbosity.h"
 #include "task_database_cue.h"
+#include "../retrorsx/scan_rules.h"
 #ifdef HAVE_SMBCLIENT
 #include "../libretro-common/vfs/vfs_implementation_smb.h"
 #endif
@@ -6225,6 +6226,7 @@ static bool manual_scan_clean_drop(manual_scan_handle_t *manual_scan,
    char *delim     = NULL;
    bool inside     = false;
    bool valid      = false;
+   bool twin       = false;
 
    if (!path || !*path)
       return true;
@@ -6232,7 +6234,12 @@ static bool manual_scan_clean_drop(manual_scan_handle_t *manual_scan,
    /* Nearly every entry stops here, with no copy of its path and no
     * look at the content folder. */
    valid = playlist_content_path_is_valid(path);
+   /* A .cue beside its .gdi, listed by an earlier scan: it goes, as a
+    * file with an extension the scan does not list does. */
+   twin  = valid && retrorsx_scan_cue_has_gdi(path,
+         manual_scan->file_exts_list);
    if (   valid
+       && !twin
        && (   !manual_scan->file_exts_list
            || !(ext = path_get_extension(path))
            ||  string_list_find_elem_prefix(manual_scan->file_exts_list,
@@ -6259,7 +6266,8 @@ static bool manual_scan_clean_drop(manual_scan_handle_t *manual_scan,
    inside =    manual_scan_path_in_dir(s, dir)
             || manual_scan_path_in_dir(s, root);
 
-   /* There, with an extension the scan does not list */
+   /* There, with an extension the scan does not list, or a .cue
+    * beside its .gdi */
    if (valid)
       return inside;
 
@@ -6551,7 +6559,14 @@ static enum scan_step task_manual_scan_iterate_step(retro_task_t *task,
                 * This can also conflict with DAT scanning which looks for zip files typically, *
                 * so it is restricted for the full-manual scan case. DB match does its own      *
                 * archive addition. */
-               if (manual_scan->task_config->search_archives &&
+               if (retrorsx_scan_cue_has_gdi(content_path,
+                     manual_scan->file_exts_list))
+               {
+                  /* One entry for a disc: its .gdi is in this scan */
+                  RARCH_LOG("[Scanner] Left out, its .gdi is listed: \"%s\".\n",
+                        content_path);
+               }
+               else if (manual_scan->task_config->search_archives &&
                    path_is_compressed_file(content_path) && 
                    ((*manual_scan->task_config->file_exts
                    && string_find_index_substring_string(manual_scan->task_config->file_exts,path_get_extension(content_file)) < 0)
