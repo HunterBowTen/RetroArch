@@ -20,6 +20,7 @@
 static const char *const system_order_default[] = {
    "Nintendo - Nintendo 64",
    "Sony - PlayStation",
+   "Sega - Dreamcast",
    "DOS",
    "Nintendo - Super Nintendo Entertainment System",
    "Nintendo - Game Boy Advance",
@@ -31,7 +32,6 @@ static const char *const system_order_default[] = {
    "SNK - Neo Geo",
    "Capcom - CPS-1 and CPS-2",
    "Nintendo - GameCube",
-   "Sega - Dreamcast",
    "Sega - Mega-CD - Sega CD",
    "Sega - Master System - Mark III",
    "Sega - Game Gear",
