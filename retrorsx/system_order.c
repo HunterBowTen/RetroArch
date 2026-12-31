@@ -18,6 +18,7 @@
 /* The systems of the menu's lists, the most popular first: the order
  * until the user moves a list */
 static const char *const system_order_default[] = {
+   "Nintendo - GameCube",
    "Nintendo - Nintendo 64",
    "Sony - PlayStation",
    "Sega - Dreamcast",
@@ -31,7 +32,6 @@ static const char *const system_order_default[] = {
    "MAME 2003-Plus",
    "SNK - Neo Geo",
    "Capcom - CPS-1 and CPS-2",
-   "Nintendo - GameCube",
    "Sega - Mega-CD - Sega CD",
    "Sega - Master System - Mark III",
    "Sega - Game Gear",

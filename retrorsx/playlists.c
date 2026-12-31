@@ -144,6 +144,21 @@ static void ps3_playlist_prune_empty(const char *path, const char *src,
  * drives too, but not the NTFS and exFAT ones, which only we can. */
 #define PS3_INTERNAL_DIR_KEY "\"internal_content_dir\": \""
 
+/* A template with this key gets its list whether or not any drive holds
+ * games of the system: with none, for the internal drive's folder. */
+#define PS3_KEEP_EMPTY_KEY "\"keep_when_empty\": true"
+
+static bool ps3_playlist_keeps_empty(const char *src)
+{
+   void *buf   = NULL;
+   int64_t len = 0;
+   bool ret    = false;
+   if (filestream_read_file(src, &buf, &len))
+      ret      = buf && strstr((const char*)buf, PS3_KEEP_EMPTY_KEY);
+   free(buf);
+   return ret;
+}
+
 /* Makes the list dst from the template src, for the first drive whose
  * folder of the system holds something. With absent, when none does:
  * for the internal drive's folder, the place such games would be. */
@@ -425,8 +440,11 @@ void ps3_user_playlists_seed(const char *root)
                path_basename(src), sizeof(path));
          if (path_is_valid(path))
             ps3_playlist_prune_empty(path, src, roots);
+         /* (an empty list of an empty folder was just removed, so a list
+          * kept when empty moves to the drive that has games now) */
          if (!path_is_valid(path))
-            ps3_playlist_seed_one(src, path, roots, false);
+            ps3_playlist_seed_one(src, path, roots,
+                  ps3_playlist_keeps_empty(src));
       }
    }
    string_list_free(list);
