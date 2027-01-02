@@ -5192,6 +5192,10 @@ void menu_driver_frame(bool menu_is_alive, video_frame_info_t *video_info)
    }
 }
 
+#ifdef __PSL1GHT__
+bool menu_driver_live_switch = false;
+#endif
+
 /* Teardown function for the menu driver. */
 void menu_driver_destroy(
       struct menu_state *menu_st)
@@ -8297,8 +8301,15 @@ bool menu_driver_ctl(enum rarch_menu_ctl_state state, void *data)
                               | MENU_ST_FLAG_ENTRIES_NONBLOCKING_REFRESH);
             menu_st->entries.begin               = 0;
 
-            command_event(CMD_EVENT_HISTORY_DEINIT, NULL);
-            retroarch_favorites_deinit();
+#ifdef __PSL1GHT__
+            /* Loaded once, with the content: the menu that takes over
+             * lists them, and a game goes on writing them */
+            if (!menu_driver_live_switch)
+#endif
+            {
+               command_event(CMD_EVENT_HISTORY_DEINIT, NULL);
+               retroarch_favorites_deinit();
+            }
 
             menu_st->dialog_st.pending_push  = false;
             menu_st->dialog_st.current_id    = 0;

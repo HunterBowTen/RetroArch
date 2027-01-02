@@ -3558,7 +3558,7 @@ MSG_HASH(
 #ifdef __PSL1GHT__
 MSG_HASH(
    MENU_ENUM_SUBLABEL_MENU_DRIVER,
-   "The menu's look: Ozone, or XMB (the PS3's style, and faster). Changes at once."
+   "The menu's look: Ozone, XMB (the PS3's style, and faster) or RGUI (plain text, the lightest). Changes at once."
    )
 #else
 MSG_HASH(

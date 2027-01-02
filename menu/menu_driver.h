@@ -794,6 +794,15 @@ void menu_driver_pads_alike_changed(void);
  * connected controller shows a name of its own */
 void menu_driver_pads_list_made(void);
 
+#ifdef __PSL1GHT__
+/* Another menu driver is taking over in the running program */
+extern bool menu_driver_live_switch;
+#ifdef HAVE_RGUI
+/* Called with true before the configuration is written, false after */
+void rgui_config_save(bool begin);
+#endif
+#endif
+
 bool menu_driver_ctl(enum rarch_menu_ctl_state state, void *data);
 
 void menu_driver_frame(bool menu_is_alive, video_frame_info_t *video_info);

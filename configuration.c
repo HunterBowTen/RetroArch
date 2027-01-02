@@ -11246,6 +11246,10 @@ bool config_save_file(const char *path)
    array_settings  = populate_settings_array (settings, &array_settings_size);
    path_settings   = populate_settings_path  (settings, &path_settings_size);
 
+#if defined(__PSL1GHT__) && defined(HAVE_RGUI)
+   rgui_config_save(true);
+#endif
+
    /* Check if we should save minimal config (only changed values) */
    minimal         = settings->bools.config_save_minimal;
 
@@ -12057,6 +12061,9 @@ bool config_save_file(const char *path)
    }
 
    ret = config_file_write(conf, path, true);
+#if defined(__PSL1GHT__) && defined(HAVE_RGUI)
+   rgui_config_save(false);
+#endif
 #if defined(HAVE_CONFIGFILE) && defined(HAVE_MENU)
    /* What was just written is the baseline: no read back */
    if (ret && string_is_equal(path, path_get(RARCH_PATH_CONFIG)))

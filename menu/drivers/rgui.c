@@ -1953,6 +1953,8 @@ static bool rgui_fonts_init(rgui_t *rgui)
       case RETRO_LANGUAGE_SLOVAK:
       case RETRO_LANGUAGE_CZECH:
       case RETRO_LANGUAGE_HUNGARIAN:
+      case RETRO_LANGUAGE_GREEK:
+      case RETRO_LANGUAGE_UKRAINIAN:
       /* These languages are not yet implemented
       case RETRO_LANGUAGE_ROMANIAN:
       case RETRO_LANGUAGE_CROATIAN:
@@ -1961,7 +1963,8 @@ static bool rgui_fonts_init(rgui_t *rgui)
       */
       /* 6x10 fonts, including:
        * Latin Extended A + B
-       *
+       * Greek and Coptic
+       * Cyrillic (Ukrainian: the 10x10 Russian font lacks its letters)
        */
       {
          rgui->fonts.eng_6x10 = bitmapfont_6x10_load(RETRO_LANGUAGE_ENGLISH);
@@ -1987,7 +1990,6 @@ static bool rgui_fonts_init(rgui_t *rgui)
       }
 
       case RETRO_LANGUAGE_ARABIC:
-      case RETRO_LANGUAGE_GREEK:
       case RETRO_LANGUAGE_PERSIAN:
       case RETRO_LANGUAGE_HEBREW:
       default:
@@ -5504,6 +5506,8 @@ static void rgui_set_blit_functions(
          case RETRO_LANGUAGE_SLOVAK:
          case RETRO_LANGUAGE_CZECH:
          case RETRO_LANGUAGE_HUNGARIAN:
+         case RETRO_LANGUAGE_GREEK:
+         case RETRO_LANGUAGE_UKRAINIAN:
             rgui_blit_line    = rgui_blit_line_6x10_shadow;
             break;
          default:
@@ -5543,6 +5547,8 @@ static void rgui_set_blit_functions(
          case RETRO_LANGUAGE_SLOVAK:
          case RETRO_LANGUAGE_CZECH:
          case RETRO_LANGUAGE_HUNGARIAN:
+         case RETRO_LANGUAGE_GREEK:
+         case RETRO_LANGUAGE_UKRAINIAN:
             rgui_blit_line = rgui_blit_line_6x10;
             break;
          default:
@@ -7950,6 +7956,40 @@ static void rgui_flush_video_config(rgui_t *rgui)
       rgui_set_video_config_now(rgui, &rgui->pending_video_config);
 }
 
+#ifdef __PSL1GHT__
+/* With the aspect ratio locked and the menu open, the settings hold the
+ * menu's screen shape. The configuration is also written then (a game
+ * started from a list, a quit), and the next program would take that
+ * shape for the game's: the file gets the content's. */
+void rgui_config_save(bool begin)
+{
+   static bool swapped        = false;
+   settings_t *settings       = config_get_ptr();
+   struct menu_state *menu_st = menu_state_get_ptr();
+   rgui_t *rgui               = (menu_st->driver_ctx == &menu_ctx_rgui)
+         ? (rgui_t*)menu_st->userdata : NULL;
+
+   if (begin)
+   {
+      rgui_video_settings_t current = {{0}};
+      swapped                       = false;
+      if (!rgui || rgui->menu_aspect_ratio_lock == RGUI_ASPECT_RATIO_LOCK_NONE)
+         return;
+      rgui_get_video_config(&current, settings,
+            settings->uints.video_aspect_ratio_idx);
+      if (!rgui_is_video_config_equal(&current, &rgui->menu_video_settings))
+         return;
+      rgui_apply_video_config(&rgui->content_video_settings);
+      swapped                       = true;
+   }
+   else if (swapped && rgui)
+   {
+      rgui_apply_video_config(&rgui->menu_video_settings);
+      swapped                       = false;
+   }
+}
+#endif
+
 /* Note: This function is only called when aspect ratio
  * lock is enabled */
 static void rgui_update_menu_viewport(
@@ -10249,8 +10289,13 @@ static void rgui_toggle(void *userdata, bool menu_on)
    {
       if (aspect_ratio_lock != RGUI_ASPECT_RATIO_LOCK_NONE)
       {
-         /* Cache content video settings */
-         rgui_get_video_config(&rgui->content_video_settings, settings, settings->uints.video_aspect_ratio_idx);
+         /* Cache content video settings, unless the menu's own are
+          * still in place: rgui_init() put them there, and the content's
+          * were cached then */
+         rgui_video_settings_t current_video_settings = {{0}};
+         rgui_get_video_config(&current_video_settings, settings, settings->uints.video_aspect_ratio_idx);
+         if (!rgui_is_video_config_equal(&current_video_settings, &rgui->menu_video_settings))
+            rgui->content_video_settings = current_video_settings;
          /* Update menu viewport */
          rgui_update_menu_viewport(rgui, p_disp, settings->uints.menu_rgui_aspect_ratio_lock);
          /* Apply menu video settings */

@@ -11128,13 +11128,34 @@ int runloop_iterate(void)
       struct menu_state *menu_st = menu_state_get_ptr();
       bool other_menu = menu_st->driver_data && !string_is_equal(
             config_get_ptr()->arrays.menu_driver, menu_driver_ident());
+      bool was_rgui   = other_menu
+            && string_is_equal(menu_driver_ident(), "rgui");
+      /* RGUI goes to English where it has no font for the language. The
+       * menu after it has one: that language comes back. */
+      static unsigned rgui_lost_lang = RETRO_LANGUAGE_ENGLISH;
+      unsigned lang   = *msg_hash_get_uint(MSG_HASH_USER_LANGUAGE);
       if (other_menu)
+      {
+         /* RGUI's own screen shape (Lock Menu Aspect Ratio) ends with it */
+         if (was_rgui && (menu_st->flags & MENU_ST_FLAG_ALIVE)
+               && menu_st->driver_ctx->toggle)
+            menu_st->driver_ctx->toggle(menu_st->userdata, false);
+         if (was_rgui && lang == RETRO_LANGUAGE_ENGLISH
+               && rgui_lost_lang != RETRO_LANGUAGE_ENGLISH)
+            msg_hash_set_uint(MSG_HASH_USER_LANGUAGE, rgui_lost_lang);
          menu_st->flags &= ~MENU_ST_FLAG_DATA_OWN;
+      }
+      menu_driver_live_switch = other_menu;
 #endif
       video_driver_modify_disp_flags(0, VIDEO_FLAG_DRIVER_REINIT);
       RARCH_LOG("[Video] Reinitialising the video driver at its request.\n");
       command_event(CMD_EVENT_REINIT, &reinit_flags);
 #if defined(__PSL1GHT__) && defined(HAVE_MENU)
+      menu_driver_live_switch = false;
+      if (other_menu)
+         rgui_lost_lang = (!was_rgui
+               && lang != *msg_hash_get_uint(MSG_HASH_USER_LANGUAGE))
+            ? lang : RETRO_LANGUAGE_ENGLISH;
       /* The new RSX driver stretches the game until it is told */
       video_driver_set_aspect_ratio();
       if (other_menu && (menu_st->flags & MENU_ST_FLAG_ALIVE))
